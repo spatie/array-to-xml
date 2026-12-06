@@ -137,6 +137,18 @@ it('can handle values with special control characters', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['name' => "i want tothis and \x03 that"]));
 });
 
+it('removes control characters from _value', function () {
+    $xml = ArrayToXml::convert(['name' => ['_attributes' => ['lang' => 'en'], '_value' => "this \x03 that"]]);
+
+    expect($xml)->toContain('<name lang="en">this  that</name>');
+});
+
+it('removes control characters from values in a numeric array', function () {
+    $xml = ArrayToXml::convert(['name' => ["first \x03 value", "second \x03 value"]]);
+
+    expect($xml)->toContain('<name>first  value</name><name>second  value</name>');
+});
+
 it('can group by values when values are in a numeric array', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['user' => ['foo', 'bar']]));
 });
