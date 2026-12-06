@@ -173,7 +173,7 @@ class ArrayToXml
                 if (($key === '_attributes') || ($key === '@attributes')) {
                     $this->addAttributes($element, $data);
                 } elseif ((($key === '_value') || ($key === '@value')) && is_scalar($data)) {
-                    $element->nodeValue = htmlspecialchars($data);
+                    $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($data));
                 } elseif ((($key === '_cdata') || ($key === '@cdata')) && is_scalar($data)) {
                     $element->appendChild($this->document->createCDATASection($data));
                 } elseif ((($key === '_mixed') || ($key === '@mixed')) && is_scalar($data)) {
@@ -259,13 +259,13 @@ class ArrayToXml
     protected function addSequentialNode(DOMElement $element, mixed $value): void
     {
         if (empty($element->nodeValue) && ! is_numeric($element->nodeValue)) {
-            $element->nodeValue = htmlspecialchars($value);
+            $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($value));
 
             return;
         }
 
         $child = $this->document->createElement($element->tagName);
-        $child->nodeValue = htmlspecialchars($value);
+        $child->nodeValue = $this->removeControlCharacters(htmlspecialchars($value));
         $element->parentNode->appendChild($child);
     }
 
