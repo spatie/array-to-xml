@@ -299,6 +299,26 @@ test('and cdata values can also be set in SimpleXMLElement style', function () {
     ]));
 });
 
+it('keeps empty values in a numeric array', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['tag' => ['', 'b', null, 'd', false]]));
+
+    $values = array_map(fn ($tag) => $tag->textContent, iterator_to_array($document->getElementsByTagName('tag')));
+
+    expect($values)->toBe(['', 'b', '', 'd', '']);
+});
+
+it('keeps an empty value followed by a collection in a numeric array', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['tag' => ['', ['name' => 'b']]]));
+
+    $tags = $document->getElementsByTagName('tag');
+
+    expect($tags->length)->toBe(2);
+    expect($tags->item(0)->childNodes->length)->toBe(0);
+    expect($tags->item(1)->getElementsByTagName('name')->item(0)->textContent)->toBe('b');
+});
+
 it('doesnt pollute attributes in collection and sequential nodes', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         'books' => [
