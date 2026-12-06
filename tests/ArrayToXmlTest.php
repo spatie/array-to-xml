@@ -290,6 +290,16 @@ test('and cdata values can also be set in SimpleXMLElement style', function () {
     ]));
 });
 
+it('keeps empty values in a numeric array', function () {
+    expect(ArrayToXml::convert(['tag' => ['', 'b', null, 'd', false]]))
+        ->toContain('<root><tag></tag><tag>b</tag><tag></tag><tag>d</tag><tag></tag></root>');
+});
+
+it('keeps an empty value followed by a collection in a numeric array', function () {
+    expect(ArrayToXml::convert(['tag' => ['', ['name' => 'b']]]))
+        ->toContain('<root><tag></tag><tag><name>b</name></tag></root>');
+});
+
 it('doesnt pollute attributes in collection and sequential nodes', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         'books' => [
