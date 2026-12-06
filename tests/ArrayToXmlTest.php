@@ -146,6 +146,22 @@ it('keeps tabs in values', function () {
     expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("first\tsecond");
 });
 
+it('removes control characters from _value', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => ['_attributes' => ['lang' => 'en'], '_value' => "this \x03 and\tthat"]]));
+
+    expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("this  and\tthat");
+});
+
+it('removes control characters from values in a numeric array', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => ["first \x03 value", "second\tvalue \x03"]]));
+
+    $values = array_map(fn ($name) => $name->textContent, iterator_to_array($document->getElementsByTagName('name')));
+
+    expect($values)->toBe(['first  value', "second\tvalue "]);
+});
+
 it('can group by values when values are in a numeric array', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['user' => ['foo', 'bar']]));
 });
