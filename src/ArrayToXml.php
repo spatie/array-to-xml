@@ -92,9 +92,17 @@ class ArrayToXml
 
     public function toXml($options = 0): string
     {
-        return $this->addXmlDeclaration
-            ? $this->document->saveXML(options: $options)
-            : $this->document->saveXML($this->document->documentElement, $options);
+        if ($this->addXmlDeclaration) {
+            return $this->document->saveXML(options: $options);
+        }
+
+        $xml = '';
+
+        foreach ($this->document->childNodes as $node) {
+            $xml .= $this->document->saveXML($node, $options);
+        }
+
+        return $xml;
     }
 
     public function toDom(): DOMDocument
