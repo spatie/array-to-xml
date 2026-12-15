@@ -137,6 +137,15 @@ it('can handle values with special control characters', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['name' => "i want tothis and \x03 that"]));
 });
 
+it('keeps tabs in values', function () {
+    $xml = ArrayToXml::convert(['name' => "first\tsecond"]);
+
+    $document = new \DOMDocument();
+    $document->loadXML($xml);
+
+    expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("first\tsecond");
+});
+
 it('can group by values when values are in a numeric array', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['user' => ['foo', 'bar']]));
 });
