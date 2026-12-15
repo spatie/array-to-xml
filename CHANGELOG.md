@@ -2,6 +2,14 @@
 
 All notable changes to `array-to-xml` will be documented in this file
 
+## 3.4.6 - 2026-12-15
+
+### What\\x27s Changed
+
+* Preserve processing instructions when the XML declaration is dropped by @amalsaidov in https://github.com/spatie/array-to-xml/pull/259
+
+**Full Changelog**: https://github.com/spatie/array-to-xml/compare/3.4.5...3.4.6
+
 ## 3.4.5 - 2026-12-15
 
 ### What’s Changed
