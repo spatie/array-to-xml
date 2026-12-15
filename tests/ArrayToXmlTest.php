@@ -571,3 +571,16 @@ it('can add processing instructions', function () {
 
     assertMatchesSnapshot($arrayToXml->toXml());
 });
+
+it('keeps processing instructions when the xml declaration is dropped', function () {
+    $arrayToXml = new ArrayToXml($this->testArray);
+    $arrayToXml->addProcessingInstruction('xml-stylesheet', 'type="text/xsl" href="base.xsl"');
+    $arrayToXml->dropXmlDeclaration();
+
+    $xml = $arrayToXml->toXml();
+
+    expect($xml)
+        ->not->toContain('<?xml version')
+        ->toContain('<?xml-stylesheet type="text/xsl" href="base.xsl"?>')
+        ->toContain('<root>');
+});
