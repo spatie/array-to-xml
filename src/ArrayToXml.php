@@ -7,7 +7,6 @@ use DOMDocument;
 use DOMElement;
 use DOMException;
 use Exception;
-use WeakMap;
 
 class ArrayToXml
 {
@@ -22,8 +21,6 @@ class ArrayToXml
 
     protected array $options = ['convertNullToXsiNil' => false, 'convertBoolToString' => false];
 
-    protected WeakMap $filledElements;
-
     public function __construct(
         array $array,
         string | array $rootElement = '',
@@ -36,8 +33,6 @@ class ArrayToXml
         array | null $options = ['convertNullToXsiNil' => false, 'convertBoolToString' => false]
     ) {
         $this->document = new DOMDocument($xmlVersion, $xmlEncoding ?? '');
-
-        $this->filledElements = new WeakMap();
 
         if (! is_null($xmlStandalone)) {
             $this->document->xmlStandalone = $xmlStandalone;
@@ -258,7 +253,7 @@ class ArrayToXml
 
     protected function addCollectionNode(DOMElement $element, mixed $value): void
     {
-        if ($this->canHoldNextItem($element) && $element->attributes->length === 0) {
+        if ($element->childNodes->length === 0 && $element->attributes->length === 0) {
             $this->convertElement($element, $value);
 
             return;
@@ -271,10 +266,12 @@ class ArrayToXml
 
     protected function addSequentialNode(DOMElement $element, mixed $value): void
     {
-        if ($this->canHoldNextItem($element)) {
-            $this->filledElements[$element] = true;
-
+        if ($element->childNodes->length === 0) {
             $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($value ?? ''));
+
+            if ($element->childNodes->length === 0) {
+                $element->appendChild($this->document->createTextNode(''));
+            }
 
             return;
         }
@@ -282,11 +279,6 @@ class ArrayToXml
         $child = $this->document->createElement($element->tagName);
         $child->nodeValue = $this->removeControlCharacters(htmlspecialchars($value ?? ''));
         $element->parentNode->appendChild($child);
-    }
-
-    protected function canHoldNextItem(DOMElement $element): bool
-    {
-        return ! isset($this->filledElements[$element]) && $element->childNodes->length === 0;
     }
 
     protected function isArrayAllKeySequential(array | string | null $value): bool

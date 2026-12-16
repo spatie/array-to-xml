@@ -335,14 +335,18 @@ test('and cdata values can also be set in SimpleXMLElement style', function () {
     ]));
 });
 
-it('keeps empty values in a numeric array', function () {
+it('keeps empty values in a numeric array', function (mixed $firstValue) {
     $document = new \DOMDocument();
-    $document->loadXML(ArrayToXml::convert(['tag' => ['', 'b', null, 'd', false]]));
+    $document->loadXML(ArrayToXml::convert(['tag' => [$firstValue, '', 'b', null, 'd', false]]));
 
     $values = array_map(fn ($tag) => $tag->textContent, iterator_to_array($document->getElementsByTagName('tag')));
 
-    expect($values)->toBe(['', 'b', '', 'd', '']);
-});
+    expect($values)->toBe(['', '', 'b', '', 'd', '']);
+})->with([
+    'empty string' => [''],
+    'null' => [null],
+    'false' => [false],
+]);
 
 it('keeps an empty value followed by a collection in a numeric array', function () {
     $document = new \DOMDocument();
