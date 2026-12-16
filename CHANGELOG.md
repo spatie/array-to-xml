@@ -2,6 +2,14 @@
 
 All notable changes to `array-to-xml` will be documented in this file
 
+## 3.4.9 - 2026-12-16
+
+### Changes
+
+* Keep leading and consecutive empty strings, nulls and false values in numeric arrays instead of overwriting the first empty element. Also avoid the null deprecation when writing those values, by @pawell67 in https://github.com/spatie/array-to-xml/pull/258. Existing empty-array behavior is unchanged.
+
+**Full Changelog**: https://github.com/spatie/array-to-xml/compare/3.4.8...3.4.9
+
 ## 3.4.8 - 2026-12-16
 
 ### Changes
