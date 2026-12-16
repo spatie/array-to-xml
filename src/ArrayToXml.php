@@ -194,7 +194,7 @@ class ArrayToXml
                     $this->addNode($element, str_replace('\:', ':', preg_split('/(?<!\\\):/', $key)[1]), $data);
                 } elseif (str_starts_with($key, '_comment') || str_starts_with($key, '@comment')) {
                     if ($data !== null && $data !== '') {
-                        $element->appendChild(new \DOMComment($data));
+                        $element->appendChild(new \DOMComment($this->sanitizeComment((string) $data)));
                     }
                 } else {
                     $this->addNode($element, $key, $data);
@@ -322,6 +322,14 @@ class ArrayToXml
         }
 
         return $element;
+    }
+
+    protected function sanitizeComment(string $comment): string
+    {
+        // XML does not allow "--" inside a comment, or a comment that ends with "-".
+        $comment = preg_replace('/-(?=-)/', '- ', $this->removeControlCharacters($comment));
+
+        return str_ends_with($comment, '-') ? $comment.' ' : $comment;
     }
 
     protected function removeControlCharacters(string $value): string

@@ -226,6 +226,26 @@ it('null and empty comments are ignored', function () {
     assertMatchesSnapshot(ArrayToXml::convert($withAttributes, domProperties: ['formatOutput' => true]));
 });
 
+it('writes comments with hyphens or control characters as well-formed xml', function () {
+    $xml = ArrayToXml::convert([
+        'name' => [
+            '_comment' => 'generated -- do not edit',
+            '_comment2' => 'one---two',
+            '_comment3' => 'ends with -',
+            '_comment4' => "bell \x07 here",
+            'first' => 'John',
+        ],
+    ]);
+
+    $document = new \DOMDocument();
+
+    expect($document->loadXML($xml))->toBeTrue();
+
+    $comments = array_map(fn ($comment) => $comment->data, iterator_to_array((new \DOMXPath($document))->query('//comment()')));
+
+    expect($comments)->toBe(['generated - - do not edit', 'one- - -two', 'ends with - ', 'bell  here']);
+});
+
 test('and a comment also can be set in SimpleXMLElement style', function () {
     $withAttributes = $this->testArray;
     $withAttributes['Good guy']['@comment'] = 'Very short list';
