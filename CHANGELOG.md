@@ -2,6 +2,14 @@
 
 All notable changes to `array-to-xml` will be documented in this file
 
+## 3.4.7 - 2026-12-16
+
+### What\\x27s Changed
+
+* Remove invalid control characters from `_value` / `@value` and numeric-array text values so libxml preserves their text, by @pawell67 in https://github.com/spatie/array-to-xml/pull/257.
+
+**Full Changelog**: https://github.com/spatie/array-to-xml/compare/3.4.6...3.4.7
+
 ## 3.4.6 - 2026-12-15
 
 ### What\\x27s Changed
