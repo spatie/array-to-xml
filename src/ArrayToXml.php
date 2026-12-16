@@ -266,14 +266,18 @@ class ArrayToXml
 
     protected function addSequentialNode(DOMElement $element, mixed $value): void
     {
-        if (empty($element->nodeValue) && ! is_numeric($element->nodeValue)) {
-            $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($value));
+        if ($element->childNodes->length === 0) {
+            $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($value ?? ''));
+
+            if ($element->childNodes->length === 0) {
+                $element->appendChild($this->document->createTextNode(''));
+            }
 
             return;
         }
 
         $child = $this->document->createElement($element->tagName);
-        $child->nodeValue = $this->removeControlCharacters(htmlspecialchars($value));
+        $child->nodeValue = $this->removeControlCharacters(htmlspecialchars($value ?? ''));
         $element->parentNode->appendChild($child);
     }
 
