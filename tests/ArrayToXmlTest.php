@@ -146,6 +146,22 @@ it('keeps tabs in values', function () {
     expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("first\tsecond");
 });
 
+it('removes control characters from _value', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => ['_attributes' => ['lang' => 'en'], '_value' => "this \x03 and\tthat"]]));
+
+    expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("this  and\tthat");
+});
+
+it('removes control characters from values in a numeric array', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => ["first \x03 value", "second\tvalue \x03"]]));
+
+    $values = array_map(fn ($name) => $name->textContent, iterator_to_array($document->getElementsByTagName('name')));
+
+    expect($values)->toBe(['first  value', "second\tvalue "]);
+});
+
 it('can group by values when values are in a numeric array', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['user' => ['foo', 'bar']]));
 });
@@ -208,6 +224,26 @@ it('null and empty comments are ignored', function () {
     ];
 
     assertMatchesSnapshot(ArrayToXml::convert($withAttributes, domProperties: ['formatOutput' => true]));
+});
+
+it('writes comments with hyphens or control characters as well-formed xml', function () {
+    $xml = ArrayToXml::convert([
+        'name' => [
+            '_comment' => 'generated -- do not edit',
+            '_comment2' => 'one---two',
+            '_comment3' => 'ends with -',
+            '_comment4' => "bell \x07 here",
+            'first' => 'John',
+        ],
+    ]);
+
+    $document = new \DOMDocument();
+
+    expect($document->loadXML($xml))->toBeTrue();
+
+    $comments = array_map(fn ($comment) => $comment->data, iterator_to_array((new \DOMXPath($document))->query('//comment()')));
+
+    expect($comments)->toBe(['generated - - do not edit', 'one- - -two', 'ends with - ', 'bell  here']);
 });
 
 test('and a comment also can be set in SimpleXMLElement style', function () {
@@ -590,4 +626,17 @@ it('can add processing instructions', function () {
     $arrayToXml->addProcessingInstruction('xml-stylesheet', 'type="text/xsl" href="base.xsl"');
 
     assertMatchesSnapshot($arrayToXml->toXml());
+});
+
+it('keeps processing instructions when the xml declaration is dropped', function () {
+    $arrayToXml = new ArrayToXml($this->testArray);
+    $arrayToXml->addProcessingInstruction('xml-stylesheet', 'type="text/xsl" href="base.xsl"');
+    $arrayToXml->dropXmlDeclaration();
+
+    $xml = $arrayToXml->toXml();
+
+    expect($xml)
+        ->not->toContain('<?xml version')
+        ->toContain('<?xml-stylesheet type="text/xsl" href="base.xsl"?>')
+        ->toContain('<root>');
 });
