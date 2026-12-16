@@ -2,6 +2,14 @@
 
 All notable changes to `array-to-xml` will be documented in this file
 
+## 3.4.8 - 2026-12-16
+
+### Changes
+
+* Write comments containing consecutive or trailing hyphens and control characters as well-formed XML, by @codemaster844 in https://github.com/spatie/array-to-xml/pull/260. Ordinary comments remain unchanged.
+
+**Full Changelog**: https://github.com/spatie/array-to-xml/compare/3.4.7...3.4.8
+
 ## 3.4.7 - 2026-12-16
 
 ### Changes
