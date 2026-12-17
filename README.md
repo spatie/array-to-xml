@@ -146,7 +146,7 @@ $array = [
         '_comment2' => 'famous for',
         'weapon' => 'Pencil',
         '_comment_other' => 'His dog needs an entry',
-    ];
+    ],
     'The survivor' => [
         '_attributes' => ['house'=>'Hogwarts'],
         '_value' => 'Harry Potter',
@@ -338,7 +338,7 @@ $array = [
     },
 ];
 
-ArrayToXml::convert($array)
+$result = ArrayToXml::convert($array);
 ```
 
 This will result in:
