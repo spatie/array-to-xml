@@ -2,6 +2,15 @@
 
 All notable changes to `array-to-xml` will be documented in this file
 
+## 3.4.10 - 2026-12-17
+
+### Changes
+
+* Remove control characters from `_cdata` and `@cdata` values using the existing text filter, by @codemaster844 in https://github.com/spatie/array-to-xml/pull/261. Preserve valid whitespace, Unicode, markup and scalar values.
+* Expand regression coverage for both CDATA aliases, control-character boundaries and scalar values.
+
+**Full Changelog**: https://github.com/spatie/array-to-xml/compare/3.4.9...3.4.10
+
 ## 3.4.9 - 2026-12-16
 
 ### Changes
