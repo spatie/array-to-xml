@@ -162,6 +162,13 @@ it('removes control characters from values in a numeric array', function () {
     expect($values)->toBe(['first  value', "second\tvalue "]);
 });
 
+it('removes control characters from _cdata', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => ['_cdata' => "<p>this \x03 and\tthat</p>"]]));
+
+    expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("<p>this  and\tthat</p>");
+});
+
 it('can group by values when values are in a numeric array', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['user' => ['foo', 'bar']]));
 });
