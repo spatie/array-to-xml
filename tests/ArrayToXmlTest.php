@@ -162,6 +162,33 @@ it('removes control characters from values in a numeric array', function () {
     expect($values)->toBe(['first  value', "second\tvalue "]);
 });
 
+it('removes control characters from cdata while preserving markup and whitespace', function (string $key) {
+    $controls = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\x0B\x0C\x0E\x0F\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1A\x1B\x1C\x1D\x1E\x1F\x7F";
+    $value = "<p>café & 中文 😀\tfirst\nsecond\rthird</p>";
+    $converter = new ArrayToXml(['name' => [$key => $controls.$value.$controls]]);
+
+    expect($converter->toDom()->getElementsByTagName('name')->item(0)->textContent)->toBe($value);
+
+    $document = new \DOMDocument();
+
+    expect($document->loadXML($converter->toXml()))->toBeTrue();
+    expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe(str_replace("\r", "\n", $value));
+})->with(['_cdata', '@cdata']);
+
+it('preserves scalar cdata values', function (string $key, mixed $value, string $expected) {
+    $document = new \DOMDocument();
+
+    expect($document->loadXML(ArrayToXml::convert(['name' => [$key => $value]])))->toBeTrue();
+    expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe($expected);
+})->with(['_cdata', '@cdata'])->with([
+    'empty string' => ['', ''],
+    'zero' => [0, '0'],
+    'integer' => [-12, '-12'],
+    'float' => [1.25, '1.25'],
+    'true' => [true, '1'],
+    'false' => [false, ''],
+]);
+
 it('can group by values when values are in a numeric array', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['user' => ['foo', 'bar']]));
 });

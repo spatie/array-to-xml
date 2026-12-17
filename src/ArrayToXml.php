@@ -183,7 +183,7 @@ class ArrayToXml
                 } elseif ((($key === '_value') || ($key === '@value')) && is_scalar($data)) {
                     $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($data));
                 } elseif ((($key === '_cdata') || ($key === '@cdata')) && is_scalar($data)) {
-                    $element->appendChild($this->document->createCDATASection($data));
+                    $element->appendChild($this->document->createCDATASection($this->removeControlCharacters((string) $data)));
                 } elseif ((($key === '_mixed') || ($key === '@mixed')) && is_scalar($data)) {
                     $fragment = $this->document->createDocumentFragment();
                     $fragment->appendXML($data);
