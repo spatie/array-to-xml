@@ -456,17 +456,31 @@ it('can handle closure values', function () {
 });
 
 it('can handle closure values in a numeric array', function () {
-    expect(ArrayToXml::convert(['user' => [fn () => 'one', fn () => ['name' => 'two'], 'three']]))
+    $calls = 0;
+    $value = function () use (&$calls) {
+        $calls++;
+
+        return 'one';
+    };
+
+    expect(ArrayToXml::convert(['user' => [$value, fn () => ['name' => 'two'], 'three']]))
         ->toContain('<root><user>one</user><user><name>two</name></user><user>three</user></root>');
+    expect($calls)->toBe(1);
 });
 
-it('can handle closure values for special keys', function () {
-    expect(ArrayToXml::convert(['user' => ['_attributes' => fn () => ['id' => 1], '_value' => fn () => 'one']]))
+it('can handle closure values for special keys', function (string $prefix) {
+    expect(ArrayToXml::convert(['user' => [$prefix.'attributes' => fn () => ['id' => 1], $prefix.'value' => fn () => 'one']]))
         ->toContain('<root><user id="1">one</user></root>');
 
-    expect(ArrayToXml::convert(['user' => ['_cdata' => fn () => '<b>']]))
+    expect(ArrayToXml::convert(['user' => [$prefix.'cdata' => fn () => '<b>']]))
         ->toContain('<root><user><![CDATA[<b>]]></user></root>');
-});
+
+    expect(ArrayToXml::convert(['user' => [$prefix.'mixed' => fn () => '<b>two</b>', $prefix.'comment' => fn () => 'note']]))
+        ->toContain('<root><user><b>two</b><!--note--></user></root>');
+
+    expect(ArrayToXml::convert(['__numeric' => fn () => [7 => fn () => 'seven']]))
+        ->toContain('<root><numeric_7>seven</numeric_7></root>');
+})->with(['_', '@']);
 
 it('applies the null and bool options to the result of a closure', function () {
     $xml = ArrayToXml::convert(
