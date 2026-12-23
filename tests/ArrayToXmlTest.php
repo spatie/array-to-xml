@@ -517,6 +517,46 @@ it('can handle closure values', function () {
     ]));
 });
 
+it('can handle closure values in a numeric array', function () {
+    $calls = 0;
+    $value = function () use (&$calls) {
+        $calls++;
+
+        return 'one';
+    };
+
+    expect(ArrayToXml::convert(['user' => [$value, fn () => ['name' => 'two'], 'three']]))
+        ->toContain('<root><user>one</user><user><name>two</name></user><user>three</user></root>');
+    expect($calls)->toBe(1);
+});
+
+it('can handle closure values for special keys', function (string $prefix) {
+    expect(ArrayToXml::convert(['user' => [$prefix.'attributes' => fn () => ['id' => 1], $prefix.'value' => fn () => 'one']]))
+        ->toContain('<root><user id="1">one</user></root>');
+
+    expect(ArrayToXml::convert(['user' => [$prefix.'cdata' => fn () => '<b>']]))
+        ->toContain('<root><user><![CDATA[<b>]]></user></root>');
+
+    expect(ArrayToXml::convert(['user' => [$prefix.'mixed' => fn () => '<b>two</b>', $prefix.'comment' => fn () => 'note']]))
+        ->toContain('<root><user><b>two</b><!--note--></user></root>');
+
+    expect(ArrayToXml::convert(['__numeric' => fn () => [7 => fn () => 'seven']]))
+        ->toContain('<root><numeric_7>seven</numeric_7></root>');
+})->with(['_', '@']);
+
+it('applies the null and bool options to the result of a closure', function () {
+    $xml = ArrayToXml::convert(
+        ['empty' => fn () => null, 'yes' => fn () => true],
+        options: ['convertNullToXsiNil' => true, 'convertBoolToString' => true]
+    );
+
+    $document = new \DOMDocument();
+    $document->loadXML($xml);
+
+    expect($document->getElementsByTagName('empty')->item(0)->getAttribute('xsi:nil'))->toBe('true');
+    expect($document->getElementsByTagName('yes')->item(0)->textContent)->toBe('true');
+});
+
 test('and mixed values can also be set in SimpleXMLElement style', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         'movie' => [

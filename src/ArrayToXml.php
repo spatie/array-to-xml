@@ -177,6 +177,10 @@ class ArrayToXml
         }
 
         foreach ($value as $key => $data) {
+            if ($data instanceof Closure) {
+                $data = $data();
+            }
+
             if (! $sequential) {
                 if (($key === '_attributes') || ($key === '@attributes')) {
                     $this->addAttributes($element, $data);
