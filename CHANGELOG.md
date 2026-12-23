@@ -2,6 +2,22 @@
 
 All notable changes to `array-to-xml` will be documented in this file
 
+## 3.4.11 - 2026-12-23
+
+### What's changed
+
+- Keep empty and attribute-only entries separate in numeric arrays. [#265](https://github.com/spatie/array-to-xml/pull/265)
+- Remove control characters from root and child attribute values. [#266](https://github.com/spatie/array-to-xml/pull/266)
+- Remove U+FFFE and U+FFFF while preserving valid Unicode characters. [#267](https://github.com/spatie/array-to-xml/pull/267)
+- Resolve closures in numeric arrays and special keys, including the null and boolean values they return. [#269](https://github.com/spatie/array-to-xml/pull/269)
+- Respect the null and boolean conversion options in numeric arrays. [#270](https://github.com/spatie/array-to-xml/pull/270)
+- Handle null special-key values and apply conversion options to `_value` and `@value`. [#272](https://github.com/spatie/array-to-xml/pull/272)
+- Preserve comments before `_value` and `@value` without changing child replacement or last-value-wins behavior. [#273](https://github.com/spatie/array-to-xml/pull/273)
+
+Thanks to @Lelevinson and @marco8154 for the fixes and regression tests.
+
+**Full changelog:** https://github.com/spatie/array-to-xml/compare/3.4.10...3.4.11
+
 ## 3.4.10 - 2026-12-17
 
 ### Changes
