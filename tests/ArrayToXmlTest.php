@@ -634,6 +634,23 @@ it('can convert boolean values to xml representation', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert($arr, '', true, null, '1.0', [], null, true, ['convertBoolToString' => true]));
 });
 
+it('converts null and boolean values in a numeric array when the options are set', function () {
+    $xml = ArrayToXml::convert(
+        ['first' => [null, true, false], 'second' => ['a', null]],
+        options: ['convertNullToXsiNil' => true, 'convertBoolToString' => true]
+    );
+
+    expect($xml)->toContain('<first>true</first><first>false</first>');
+
+    $document = new \DOMDocument();
+    $document->loadXML($xml);
+    $second = $document->getElementsByTagName('second');
+
+    expect($second->length)->toBe(2);
+    expect($second->item(0)->hasAttribute('xsi:nil'))->toBeFalse();
+    expect($second->item(1)->getAttribute('xsi:nil'))->toBe('true');
+});
+
 it('can not convert boolean values to xml representation', function () {
     $arr = [
         'testFalse' => false,
