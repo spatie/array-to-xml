@@ -153,6 +153,16 @@ it('removes control characters from _value', function () {
     expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("this  and\tthat");
 });
 
+it('removes control characters from attribute values', function (string $key) {
+    $attributes = [$key => ['title' => "first\x01 \x0Bsecond\x1F"]];
+
+    $document = new \DOMDocument();
+
+    expect($document->loadXML(ArrayToXml::convert(['name' => $attributes], $attributes)))->toBeTrue();
+    expect($document->documentElement->getAttribute('title'))->toBe('first second');
+    expect($document->getElementsByTagName('name')->item(0)->getAttribute('title'))->toBe('first second');
+})->with(['_attributes', '@attributes']);
+
 it('removes control characters from values in a numeric array', function () {
     $document = new \DOMDocument();
     $document->loadXML(ArrayToXml::convert(['name' => ["first \x03 value", "second\tvalue \x03"]]));
