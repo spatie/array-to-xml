@@ -262,6 +262,10 @@ class ArrayToXml
         if ($element->childNodes->length === 0 && $element->attributes->length === 0) {
             $this->convertElement($element, $value);
 
+            if ($element->childNodes->length === 0 && $element->attributes->length === 0) {
+                $element->appendChild($this->document->createTextNode(''));
+            }
+
             return;
         }
 
@@ -272,7 +276,7 @@ class ArrayToXml
 
     protected function addSequentialNode(DOMElement $element, mixed $value): void
     {
-        if ($element->childNodes->length === 0) {
+        if ($element->childNodes->length === 0 && $element->attributes->length === 0) {
             $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($value ?? ''));
 
             if ($element->childNodes->length === 0) {
