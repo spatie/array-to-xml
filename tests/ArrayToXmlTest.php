@@ -308,6 +308,37 @@ it('writes comments with hyphens or control characters as well-formed xml', func
     expect($comments)->toBe(['generated - - do not edit', 'one- - -two', 'ends with - ', 'bell  here']);
 });
 
+it('keeps comments that are placed before _value', function (string $key) {
+    expect(ArrayToXml::convert(['name' => ['_comment' => 'Our hero', $key => 'Luke & "Leia"', '@comment' => 'After']]))
+        ->toContain('<name><!--Our hero-->Luke &amp; "Leia"<!--After--></name>');
+})->with(['_value', '@value']);
+
+it('still replaces earlier content and value aliases while preserving comments', function (string $first, string $last) {
+    expect(ArrayToXml::convert(['name' => [
+        'child' => 'replaced',
+        '_cdata' => 'also replaced',
+        '_comment' => 'First',
+        $first => 'old text',
+        '@comment' => 'Second',
+        $last => 'new & <text>',
+        'after' => 'kept',
+    ]]))->toContain('<name><!--First--><!--Second-->new &amp; &lt;text&gt;<after>kept</after></name>');
+})->with([['_value', '@value'], ['@value', '_value']]);
+
+it('preserves comments before a null value without keeping preceding children', function (string $key) {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(
+        ['name' => ['child' => 'replaced', '_comment' => 'kept', $key => null]],
+        options: ['convertNullToXsiNil' => true]
+    ));
+
+    $name = $document->getElementsByTagName('name')->item(0);
+
+    expect($name->getAttribute('xsi:nil'))->toBe('true');
+    expect($name->getElementsByTagName('*')->length)->toBe(0);
+    expect($name->firstChild->nodeValue)->toBe('kept');
+})->with(['_value', '@value']);
+
 test('and a comment also can be set in SimpleXMLElement style', function () {
     $withAttributes = $this->testArray;
     $withAttributes['Good guy']['@comment'] = 'Very short list';
