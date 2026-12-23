@@ -184,14 +184,20 @@ class ArrayToXml
             if (! $sequential) {
                 if (($key === '_attributes') || ($key === '@attributes')) {
                     $this->addAttributes($element, $data);
-                } elseif ((($key === '_value') || ($key === '@value')) && is_scalar($data)) {
-                    $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($data));
+                } elseif ((($key === '_value') || ($key === '@value')) && (is_scalar($data) || is_null($data))) {
+                    $this->addNodeTypeAttribute($element, $data);
+
+                    $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($this->convertNodeValue($element, $data) ?? ''));
                 } elseif ((($key === '_cdata') || ($key === '@cdata')) && is_scalar($data)) {
                     $element->appendChild($this->document->createCDATASection($this->removeControlCharacters((string) $data)));
                 } elseif ((($key === '_mixed') || ($key === '@mixed')) && is_scalar($data)) {
                     $fragment = $this->document->createDocumentFragment();
                     $fragment->appendXML($data);
                     $element->appendChild($fragment);
+                } elseif (is_null($data) && in_array($key, ['_cdata', '@cdata', '_mixed', '@mixed'], true)) {
+                    if ($element->childNodes->length === 0) {
+                        $element->appendChild($this->document->createTextNode(''));
+                    }
                 } elseif ($key === '__numeric') {
                     $this->addNumericNode($element, $data);
                 } elseif (str_starts_with($key, '__custom:')) {
