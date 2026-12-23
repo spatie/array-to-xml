@@ -455,6 +455,32 @@ it('can handle closure values', function () {
     ]));
 });
 
+it('can handle closure values in a numeric array', function () {
+    expect(ArrayToXml::convert(['user' => [fn () => 'one', fn () => ['name' => 'two'], 'three']]))
+        ->toContain('<root><user>one</user><user><name>two</name></user><user>three</user></root>');
+});
+
+it('can handle closure values for special keys', function () {
+    expect(ArrayToXml::convert(['user' => ['_attributes' => fn () => ['id' => 1], '_value' => fn () => 'one']]))
+        ->toContain('<root><user id="1">one</user></root>');
+
+    expect(ArrayToXml::convert(['user' => ['_cdata' => fn () => '<b>']]))
+        ->toContain('<root><user><![CDATA[<b>]]></user></root>');
+});
+
+it('applies the null and bool options to the result of a closure', function () {
+    $xml = ArrayToXml::convert(
+        ['empty' => fn () => null, 'yes' => fn () => true],
+        options: ['convertNullToXsiNil' => true, 'convertBoolToString' => true]
+    );
+
+    $document = new \DOMDocument();
+    $document->loadXML($xml);
+
+    expect($document->getElementsByTagName('empty')->item(0)->getAttribute('xsi:nil'))->toBe('true');
+    expect($document->getElementsByTagName('yes')->item(0)->textContent)->toBe('true');
+});
+
 test('and mixed values can also be set in SimpleXMLElement style', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         'movie' => [
