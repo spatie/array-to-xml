@@ -634,6 +634,37 @@ it('can convert boolean values to xml representation', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert($arr, '', true, null, '1.0', [], null, true, ['convertBoolToString' => true]));
 });
 
+it('applies null and boolean options independently in numeric arrays', function (array $options, array $firstValues, array $nilPositions) {
+    $xml = ArrayToXml::convert(
+        ['first' => [null, true, false], 'second' => ['a', null, '', 0, null]],
+        options: $options
+    );
+
+    $document = new \DOMDocument();
+    $document->loadXML($xml);
+    $first = $document->getElementsByTagName('first');
+    $second = $document->getElementsByTagName('second');
+
+    expect(array_map(fn ($node) => $node->textContent, iterator_to_array($first)))->toBe($firstValues);
+    expect(array_map(fn ($node) => $node->textContent, iterator_to_array($second)))->toBe(['a', '', '', '0', '']);
+
+    $nil = [];
+
+    foreach (array_merge(iterator_to_array($first), iterator_to_array($second)) as $index => $node) {
+        if ($node->hasAttribute('xsi:nil')) {
+            expect($node->getAttribute('xsi:nil'))->toBe('true');
+            $nil[] = $index;
+        }
+    }
+
+    expect($nil)->toBe($nilPositions);
+})->with([
+    'defaults' => [[], ['', '1', ''], []],
+    'null only' => [['convertNullToXsiNil' => true], ['', '1', ''], [0, 4, 7]],
+    'bool only' => [['convertBoolToString' => true], ['', 'true', 'false'], []],
+    'both' => [['convertNullToXsiNil' => true, 'convertBoolToString' => true], ['', 'true', 'false'], [0, 4, 7]],
+]);
+
 it('can not convert boolean values to xml representation', function () {
     $arr = [
         'testFalse' => false,

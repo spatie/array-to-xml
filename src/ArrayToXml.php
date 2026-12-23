@@ -202,7 +202,7 @@ class ArrayToXml
             } elseif (is_array($data)) {
                 $this->addCollectionNode($element, $data);
             } else {
-                $this->addSequentialNode($element, $data);
+                $this->addSequentialNode($element, $this->convertNodeValue($element, $data));
             }
         }
     }
@@ -273,11 +273,14 @@ class ArrayToXml
                 $element->appendChild($this->document->createTextNode(''));
             }
 
+            $this->addNodeTypeAttribute($element, $value);
+
             return;
         }
 
         $child = $this->document->createElement($element->tagName);
         $child->nodeValue = $this->removeControlCharacters(htmlspecialchars($value ?? ''));
+        $this->addNodeTypeAttribute($child, $value);
         $element->parentNode->appendChild($child);
     }
 
