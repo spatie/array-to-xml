@@ -189,17 +189,26 @@ it('preserves scalar cdata values', function (string $key, mixed $value, string 
     'false' => [false, ''],
 ]);
 
-it('removes the noncharacters that xml does not allow', function (mixed $value) {
+it('removes the noncharacters that xml does not allow', function (mixed $value, ?string $encoding) {
     $document = new \DOMDocument();
 
-    expect($document->loadXML(ArrayToXml::convert(['name' => $value])))->toBeTrue();
+    expect($document->loadXML(ArrayToXml::convert(['name' => $value], xmlEncoding: $encoding)))->toBeTrue();
     expect($document->getElementsByTagName('name')->item(0)->textContent)->toBe("before after \u{FFFD}");
 })->with([
     'value' => ["before\u{FFFE} after\u{FFFF} \u{FFFD}"],
     '_value' => [['_value' => "before\u{FFFE} after\u{FFFF} \u{FFFD}"]],
+    '@value' => [['@value' => "before\u{FFFE} after\u{FFFF} \u{FFFD}"]],
     '_cdata' => [['_cdata' => "before\u{FFFE} after\u{FFFF} \u{FFFD}"]],
+    '@cdata' => [['@cdata' => "before\u{FFFE} after\u{FFFF} \u{FFFD}"]],
     'numeric array' => [["before\u{FFFE} after\u{FFFF} \u{FFFD}"]],
-]);
+])->with([null, 'UTF-8']);
+
+it('filters invalid noncharacters from comments without removing valid supplementary characters', function (string $key) {
+    $document = new \DOMDocument();
+
+    expect($document->loadXML(ArrayToXml::convert(['name' => [$key => "a\u{FFFE}b\u{FFFF}\u{FFFD}\u{10000}\u{1FFFE}"]])))->toBeTrue();
+    expect($document->getElementsByTagName('name')->item(0)->firstChild->nodeValue)->toBe("ab\u{FFFD}\u{10000}\u{1FFFE}");
+})->with(['_comment', '@comment']);
 
 it('can group by values when values are in a numeric array', function () {
     assertMatchesXmlSnapshot(ArrayToXml::convert(['user' => ['foo', 'bar']]));
