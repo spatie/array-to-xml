@@ -324,6 +324,49 @@ test('and value also can be set in SimpleXMLElement style', function () {
     ]));
 });
 
+it('treats null in _value, _cdata and _mixed as an empty value', function (string $key) {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => ['_attributes' => ['lang' => 'en'], $key => null]]));
+
+    $name = $document->getElementsByTagName('name')->item(0);
+
+    expect($name->getAttribute('lang'))->toBe('en');
+    expect($name->textContent)->toBe('');
+    expect($name->getElementsByTagName('*')->length)->toBe(0);
+})->with(['_value', '@value', '_cdata', '@cdata', '_mixed', '@mixed']);
+
+it('does not merge a null value with the next item in a numeric array', function (string $key) {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => [[$key => null], 'two']]));
+
+    $values = array_map(fn ($name) => $name->textContent, iterator_to_array($document->getElementsByTagName('name')));
+
+    expect($values)->toBe(['', 'two']);
+})->with(['_value', '_cdata', '_mixed']);
+
+it('adds xsi:nil to the parent when _value is null and the option is set', function () {
+    $xml = ArrayToXml::convert(
+        ['name' => ['_attributes' => ['lang' => 'en'], '_value' => null]],
+        options: ['convertNullToXsiNil' => true]
+    );
+
+    $document = new \DOMDocument();
+    $document->loadXML($xml);
+    $name = $document->getElementsByTagName('name')->item(0);
+
+    expect($name->getAttribute('xsi:nil'))->toBe('true');
+    expect($name->childNodes->length)->toBe(0);
+});
+
+it('converts a boolean _value when the option is set', function (string $key) {
+    $xml = ArrayToXml::convert(
+        ['yes' => [$key => true], 'no' => ['_attributes' => ['id' => 1], $key => false]],
+        options: ['convertBoolToString' => true]
+    );
+
+    expect($xml)->toContain('<yes>true</yes><no id="1">false</no>');
+})->with(['_value', '@value']);
+
 it('can handle values set as cdata', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         'movie' => [
