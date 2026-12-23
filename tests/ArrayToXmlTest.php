@@ -342,11 +342,11 @@ it('does not merge a null value with the next item in a numeric array', function
     $values = array_map(fn ($name) => $name->textContent, iterator_to_array($document->getElementsByTagName('name')));
 
     expect($values)->toBe(['', 'two']);
-})->with(['_value', '_cdata', '_mixed']);
+})->with(['_value', '@value', '_cdata', '@cdata', '_mixed', '@mixed']);
 
-it('adds xsi:nil to the parent when _value is null and the option is set', function () {
+it('adds xsi:nil to the parent when _value is null and the option is set', function (string $key) {
     $xml = ArrayToXml::convert(
-        ['name' => ['_attributes' => ['lang' => 'en'], '_value' => null]],
+        ['name' => ['_attributes' => ['lang' => 'en'], 'child' => 'replaced', $key => null]],
         options: ['convertNullToXsiNil' => true]
     );
 
@@ -356,7 +356,12 @@ it('adds xsi:nil to the parent when _value is null and the option is set', funct
 
     expect($name->getAttribute('xsi:nil'))->toBe('true');
     expect($name->childNodes->length)->toBe(0);
-});
+})->with(['_value', '@value']);
+
+it('keeps preceding children when cdata or mixed is null', function (string $key) {
+    expect(ArrayToXml::convert(['name' => ['child' => 'kept', $key => null]]))
+        ->toContain('<name><child>kept</child></name>');
+})->with(['_cdata', '@cdata', '_mixed', '@mixed']);
 
 it('converts a boolean _value when the option is set', function (string $key) {
     $xml = ArrayToXml::convert(
