@@ -183,15 +183,18 @@ class ArrayToXml
                 } elseif ((($key === '_value') || ($key === '@value')) && (is_scalar($data) || is_null($data))) {
                     $this->addNodeTypeAttribute($element, $data);
 
-                    foreach (iterator_to_array($element->childNodes) as $child) {
-                        if ($child->nodeType !== XML_COMMENT_NODE) {
-                            $element->removeChild($child);
-                        }
+                    $comments = array_filter(
+                        iterator_to_array($element->childNodes),
+                        fn ($child) => $child->nodeType === XML_COMMENT_NODE
+                    );
+
+                    $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($this->convertNodeValue($element, $data) ?? ''));
+
+                    $firstChild = $element->firstChild;
+
+                    foreach ($comments as $comment) {
+                        $element->insertBefore($comment, $firstChild);
                     }
-
-                    $text = htmlspecialchars_decode(htmlspecialchars($this->convertNodeValue($element, $data) ?? ''));
-
-                    $element->appendChild($this->document->createTextNode($this->removeControlCharacters($text)));
                 } elseif ((($key === '_cdata') || ($key === '@cdata')) && is_scalar($data)) {
                     $element->appendChild($this->document->createCDATASection($this->removeControlCharacters((string) $data)));
                 } elseif ((($key === '_mixed') || ($key === '@mixed')) && is_scalar($data)) {
