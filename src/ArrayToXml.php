@@ -338,6 +338,7 @@ class ArrayToXml
 
     protected function removeControlCharacters(string $value): string
     {
-        return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $value);
+        // "\xEF\xBF\xBE" and "\xEF\xBF\xBF" are U+FFFE and U+FFFF, which XML does not allow either.
+        return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\xEF\xBF[\xBE\xBF]/', '', $value);
     }
 }
