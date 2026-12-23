@@ -183,10 +183,13 @@ class ArrayToXml
                 } elseif ((($key === '_value') || ($key === '@value')) && (is_scalar($data) || is_null($data))) {
                     $this->addNodeTypeAttribute($element, $data);
 
-                    $comments = array_filter(
-                        iterator_to_array($element->childNodes),
-                        fn ($child) => $child->nodeType === XML_COMMENT_NODE
-                    );
+                    $comments = [];
+
+                    foreach (iterator_to_array($element->childNodes) as $child) {
+                        if ($child->nodeType === XML_COMMENT_NODE) {
+                            $comments[] = $element->removeChild($child);
+                        }
+                    }
 
                     $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($this->convertNodeValue($element, $data) ?? ''));
 
