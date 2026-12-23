@@ -273,6 +273,11 @@ it('writes comments with hyphens or control characters as well-formed xml', func
     expect($comments)->toBe(['generated - - do not edit', 'one- - -two', 'ends with - ', 'bell  here']);
 });
 
+it('keeps comments that are placed before _value', function () {
+    expect(ArrayToXml::convert(['name' => ['_comment' => 'Our hero', '_value' => 'Luke & "Leia"']]))
+        ->toContain('<name><!--Our hero-->Luke &amp; "Leia"</name>');
+});
+
 test('and a comment also can be set in SimpleXMLElement style', function () {
     $withAttributes = $this->testArray;
     $withAttributes['Good guy']['@comment'] = 'Very short list';

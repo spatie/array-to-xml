@@ -181,7 +181,11 @@ class ArrayToXml
                 if (($key === '_attributes') || ($key === '@attributes')) {
                     $this->addAttributes($element, $data);
                 } elseif ((($key === '_value') || ($key === '@value')) && is_scalar($data)) {
-                    $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($data));
+                    // Append the text: setting nodeValue would remove the comments that are already there.
+                    // Encoding and decoding it handles invalid UTF-8 in the same way as for other values.
+                    $text = htmlspecialchars_decode(htmlspecialchars($data));
+
+                    $element->appendChild($this->document->createTextNode($this->removeControlCharacters($text)));
                 } elseif ((($key === '_cdata') || ($key === '@cdata')) && is_scalar($data)) {
                     $element->appendChild($this->document->createCDATASection($this->removeControlCharacters((string) $data)));
                 } elseif ((($key === '_mixed') || ($key === '@mixed')) && is_scalar($data)) {
