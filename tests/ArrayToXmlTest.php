@@ -386,6 +386,11 @@ it('keeps an empty value followed by a collection in a numeric array', function 
     expect($tags->item(1)->getElementsByTagName('name')->item(0)->textContent)->toBe('b');
 });
 
+it('does not merge an item with only attributes and the next value in a numeric array', function () {
+    expect(ArrayToXml::convert(['tag' => [['_attributes' => ['id' => 1]], 'two', 'three']]))
+        ->toContain('<root><tag id="1"/><tag>two</tag><tag>three</tag></root>');
+});
+
 it('doesnt pollute attributes in collection and sequential nodes', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         'books' => [
