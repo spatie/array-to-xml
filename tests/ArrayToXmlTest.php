@@ -511,6 +511,27 @@ it('can handle numeric keys', function () {
     ]));
 });
 
+it('can change the prefix of numeric keys', function () {
+    $arrayToXml = new ArrayToXml(
+        ['__numeric' => [16 => ['__numeric' => [1 => 'a']], 17 => 'b']],
+        ['rootElementName' => 'items', '_attributes' => ['id' => 1]]
+    );
+    $arrayToXml->addProcessingInstruction('xml-stylesheet', 'href="base.xsl"');
+    $arrayToXml->setNumericTagNamePrefix('item_');
+
+    expect($arrayToXml->dropXmlDeclaration()->toXml())->toBe(
+        '<?xml-stylesheet href="base.xsl"?><items id="1"><item_16><item_1>a</item_1></item_16><item_17>b</item_17></items>'
+    );
+});
+
+it('keeps the document when the prefix of numeric keys is invalid', function (string $prefix) {
+    $arrayToXml = new ArrayToXml(['name' => 'a', '__numeric' => [1 => 'b']]);
+    $xml = $arrayToXml->toXml();
+
+    expect(fn () => $arrayToXml->setNumericTagNamePrefix($prefix))->toThrow(DOMException::class);
+    expect($arrayToXml->toXml())->toBe($xml);
+})->with(['', '1', '1 ']);
+
 it('can handle custom keys', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         '__custom:custom-key:01' => [

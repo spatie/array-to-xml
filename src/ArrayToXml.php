@@ -7,6 +7,7 @@ use DOMDocument;
 use DOMElement;
 use DOMException;
 use Exception;
+use Throwable;
 
 class ArrayToXml
 {
@@ -18,6 +19,10 @@ class ArrayToXml
     protected bool $addXmlDeclaration = true;
 
     protected string $numericTagNamePrefix = 'numeric_';
+
+    protected array $array;
+
+    protected string | array $rootElement;
 
     protected array $options = ['convertNullToXsiNil' => false, 'convertBoolToString' => false];
 
@@ -52,6 +57,10 @@ class ArrayToXml
             throw new DOMException('Invalid Character Error');
         }
 
+        $this->array = $array;
+
+        $this->rootElement = $rootElement;
+
         $this->rootNode = $this->createRootElement($rootElement);
 
         $this->document->appendChild($this->rootNode);
@@ -61,7 +70,26 @@ class ArrayToXml
 
     public function setNumericTagNamePrefix(string $prefix): void
     {
-        $this->numericTagNamePrefix = $prefix;
+        if ($prefix === $this->numericTagNamePrefix) {
+            return;
+        }
+
+        // The array has already been converted with the previous prefix, so convert it again.
+        $previousPrefix = $this->numericTagNamePrefix;
+        $previousRootNode = $this->rootNode;
+
+        try {
+            $this->numericTagNamePrefix = $prefix;
+            $this->rootNode = $this->createRootElement($this->rootElement);
+            $this->convertElement($this->rootNode, $this->array);
+        } catch (Throwable $exception) {
+            $this->numericTagNamePrefix = $previousPrefix;
+            $this->rootNode = $previousRootNode;
+
+            throw $exception;
+        }
+
+        $this->document->replaceChild($this->rootNode, $previousRootNode);
     }
 
     public static function convert(
@@ -210,7 +238,7 @@ class ArrayToXml
     protected function addNumericNode(DOMElement $element, mixed $value): void
     {
         foreach ($value as $key => $item) {
-            $this->convertElement($element, [$this->numericTagNamePrefix.$key => $item]);
+            $this->addNode($element, $this->numericTagNamePrefix.$key, $item);
         }
     }
 
