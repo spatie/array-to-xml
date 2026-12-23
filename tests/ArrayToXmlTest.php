@@ -386,16 +386,19 @@ it('keeps an empty value followed by a collection in a numeric array', function 
     expect($tags->item(1)->getElementsByTagName('name')->item(0)->textContent)->toBe('b');
 });
 
-it('keeps an empty array in a numeric array', function () {
+it('keeps an empty array in a numeric array', function (array $entries, array $expected) {
     $document = new \DOMDocument();
-    $document->loadXML(ArrayToXml::convert(['tag' => [[], ['name' => 'b'], []]]));
+    $document->loadXML(ArrayToXml::convert(['tag' => $entries]));
 
     $tags = $document->getElementsByTagName('tag');
 
-    expect($tags->length)->toBe(3);
-    expect($tags->item(0)->childNodes->length)->toBe(0);
-    expect($tags->item(1)->textContent)->toBe('b');
-});
+    expect(array_map(fn ($tag) => $tag->textContent, iterator_to_array($tags)))->toBe($expected);
+})->with([
+    'first and last' => [[[], ['name' => 'b'], []], ['', 'b', '']],
+    'between scalars' => [['a', [], 'b'], ['a', '', 'b']],
+    'between arrays' => [[['name' => 'a'], [], ['name' => 'b']], ['a', '', 'b']],
+    'consecutive' => [[[], [], [], 'b'], ['', '', '', 'b']],
+]);
 
 it('does not add a value to an element with only attributes in a numeric array', function () {
     $document = new \DOMDocument();
