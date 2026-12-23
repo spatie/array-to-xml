@@ -180,10 +180,16 @@ class ArrayToXml
             if (! $sequential) {
                 if (($key === '_attributes') || ($key === '@attributes')) {
                     $this->addAttributes($element, $data);
-                } elseif ((($key === '_value') || ($key === '@value')) && is_scalar($data)) {
-                    // Append the text: setting nodeValue would remove the comments that are already there.
-                    // Encoding and decoding it handles invalid UTF-8 in the same way as for other values.
-                    $text = htmlspecialchars_decode(htmlspecialchars($data));
+                } elseif ((($key === '_value') || ($key === '@value')) && (is_scalar($data) || is_null($data))) {
+                    $this->addNodeTypeAttribute($element, $data);
+
+                    foreach (iterator_to_array($element->childNodes) as $child) {
+                        if ($child->nodeType !== XML_COMMENT_NODE) {
+                            $element->removeChild($child);
+                        }
+                    }
+
+                    $text = htmlspecialchars_decode(htmlspecialchars($this->convertNodeValue($element, $data) ?? ''));
 
                     $element->appendChild($this->document->createTextNode($this->removeControlCharacters($text)));
                 } elseif ((($key === '_cdata') || ($key === '@cdata')) && is_scalar($data)) {
@@ -192,6 +198,10 @@ class ArrayToXml
                     $fragment = $this->document->createDocumentFragment();
                     $fragment->appendXML($data);
                     $element->appendChild($fragment);
+                } elseif (is_null($data) && in_array($key, ['_cdata', '@cdata', '_mixed', '@mixed'], true)) {
+                    if ($element->childNodes->length === 0) {
+                        $element->appendChild($this->document->createTextNode(''));
+                    }
                 } elseif ($key === '__numeric') {
                     $this->addNumericNode($element, $data);
                 } elseif (str_starts_with($key, '__custom:')) {
@@ -260,6 +270,10 @@ class ArrayToXml
         if ($element->childNodes->length === 0 && $element->attributes->length === 0) {
             $this->convertElement($element, $value);
 
+            if ($element->childNodes->length === 0 && $element->attributes->length === 0) {
+                $element->appendChild($this->document->createTextNode(''));
+            }
+
             return;
         }
 
@@ -270,7 +284,7 @@ class ArrayToXml
 
     protected function addSequentialNode(DOMElement $element, mixed $value): void
     {
-        if ($element->childNodes->length === 0) {
+        if ($element->childNodes->length === 0 && $element->attributes->length === 0) {
             $element->nodeValue = $this->removeControlCharacters(htmlspecialchars($value ?? ''));
 
             if ($element->childNodes->length === 0) {

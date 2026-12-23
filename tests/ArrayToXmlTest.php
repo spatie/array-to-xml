@@ -273,10 +273,36 @@ it('writes comments with hyphens or control characters as well-formed xml', func
     expect($comments)->toBe(['generated - - do not edit', 'one- - -two', 'ends with - ', 'bell  here']);
 });
 
-it('keeps comments that are placed before _value', function () {
-    expect(ArrayToXml::convert(['name' => ['_comment' => 'Our hero', '_value' => 'Luke & "Leia"']]))
-        ->toContain('<name><!--Our hero-->Luke &amp; "Leia"</name>');
-});
+it('keeps comments that are placed before _value', function (string $key) {
+    expect(ArrayToXml::convert(['name' => ['_comment' => 'Our hero', $key => 'Luke & "Leia"', '@comment' => 'After']]))
+        ->toContain('<name><!--Our hero-->Luke &amp; "Leia"<!--After--></name>');
+})->with(['_value', '@value']);
+
+it('still replaces earlier content and value aliases while preserving comments', function (string $first, string $last) {
+    expect(ArrayToXml::convert(['name' => [
+        'child' => 'replaced',
+        '_cdata' => 'also replaced',
+        '_comment' => 'First',
+        $first => 'old text',
+        '@comment' => 'Second',
+        $last => 'new & <text>',
+        'after' => 'kept',
+    ]]))->toContain('<name><!--First--><!--Second-->new &amp; &lt;text&gt;<after>kept</after></name>');
+})->with([['_value', '@value'], ['@value', '_value']]);
+
+it('preserves comments before a null value without keeping preceding children', function (string $key) {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(
+        ['name' => ['child' => 'replaced', '_comment' => 'kept', $key => null]],
+        options: ['convertNullToXsiNil' => true]
+    ));
+
+    $name = $document->getElementsByTagName('name')->item(0);
+
+    expect($name->getAttribute('xsi:nil'))->toBe('true');
+    expect($name->getElementsByTagName('*')->length)->toBe(0);
+    expect($name->firstChild->nodeValue)->toBe('kept');
+})->with(['_value', '@value']);
 
 test('and a comment also can be set in SimpleXMLElement style', function () {
     $withAttributes = $this->testArray;
@@ -328,6 +354,54 @@ test('and value also can be set in SimpleXMLElement style', function () {
         ],
     ]));
 });
+
+it('treats null in _value, _cdata and _mixed as an empty value', function (string $key) {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => ['_attributes' => ['lang' => 'en'], $key => null]]));
+
+    $name = $document->getElementsByTagName('name')->item(0);
+
+    expect($name->getAttribute('lang'))->toBe('en');
+    expect($name->textContent)->toBe('');
+    expect($name->getElementsByTagName('*')->length)->toBe(0);
+})->with(['_value', '@value', '_cdata', '@cdata', '_mixed', '@mixed']);
+
+it('does not merge a null value with the next item in a numeric array', function (string $key) {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['name' => [[$key => null], 'two']]));
+
+    $values = array_map(fn ($name) => $name->textContent, iterator_to_array($document->getElementsByTagName('name')));
+
+    expect($values)->toBe(['', 'two']);
+})->with(['_value', '@value', '_cdata', '@cdata', '_mixed', '@mixed']);
+
+it('adds xsi:nil to the parent when _value is null and the option is set', function (string $key) {
+    $xml = ArrayToXml::convert(
+        ['name' => ['_attributes' => ['lang' => 'en'], 'child' => 'replaced', $key => null]],
+        options: ['convertNullToXsiNil' => true]
+    );
+
+    $document = new \DOMDocument();
+    $document->loadXML($xml);
+    $name = $document->getElementsByTagName('name')->item(0);
+
+    expect($name->getAttribute('xsi:nil'))->toBe('true');
+    expect($name->childNodes->length)->toBe(0);
+})->with(['_value', '@value']);
+
+it('keeps preceding children when cdata or mixed is null', function (string $key) {
+    expect(ArrayToXml::convert(['name' => ['child' => 'kept', $key => null]]))
+        ->toContain('<name><child>kept</child></name>');
+})->with(['_cdata', '@cdata', '_mixed', '@mixed']);
+
+it('converts a boolean _value when the option is set', function (string $key) {
+    $xml = ArrayToXml::convert(
+        ['yes' => [$key => true], 'no' => ['_attributes' => ['id' => 1], $key => false]],
+        options: ['convertBoolToString' => true]
+    );
+
+    expect($xml)->toContain('<yes>true</yes><no id="1">false</no>');
+})->with(['_value', '@value']);
 
 it('can handle values set as cdata', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
@@ -389,6 +463,33 @@ it('keeps an empty value followed by a collection in a numeric array', function 
     expect($tags->length)->toBe(2);
     expect($tags->item(0)->childNodes->length)->toBe(0);
     expect($tags->item(1)->getElementsByTagName('name')->item(0)->textContent)->toBe('b');
+});
+
+it('keeps an empty array in a numeric array', function (array $entries, array $expected) {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['tag' => $entries]));
+
+    $tags = $document->getElementsByTagName('tag');
+
+    expect(array_map(fn ($tag) => $tag->textContent, iterator_to_array($tags)))->toBe($expected);
+})->with([
+    'first and last' => [[[], ['name' => 'b'], []], ['', 'b', '']],
+    'between scalars' => [['a', [], 'b'], ['a', '', 'b']],
+    'between arrays' => [[['name' => 'a'], [], ['name' => 'b']], ['a', '', 'b']],
+    'consecutive' => [[[], [], [], 'b'], ['', '', '', 'b']],
+]);
+
+it('does not add a value to an element with only attributes in a numeric array', function () {
+    $document = new \DOMDocument();
+    $document->loadXML(ArrayToXml::convert(['tag' => [['_attributes' => ['id' => 1]], 'b', 'c']]));
+
+    $tags = $document->getElementsByTagName('tag');
+
+    expect($tags->length)->toBe(3);
+    expect($tags->item(0)->getAttribute('id'))->toBe('1');
+    expect($tags->item(0)->textContent)->toBe('');
+    expect($tags->item(1)->hasAttributes())->toBeFalse();
+    expect($tags->item(1)->textContent)->toBe('b');
 });
 
 it('doesnt pollute attributes in collection and sequential nodes', function () {
