@@ -332,6 +332,8 @@ class ArrayToXml
     protected function addAttributes(DOMElement $element, array $data): void
     {
         foreach ($data as $attrKey => $attrVal) {
+            $attrVal = $this->convertNodeValue($element, $attrVal);
+
             $element->setAttribute($attrKey, $this->removeControlCharacters($attrVal ?? ''));
         }
     }
