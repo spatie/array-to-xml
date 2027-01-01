@@ -438,6 +438,21 @@ it('converts a boolean _value when the option is set', function (string $key) {
     expect($xml)->toContain('<yes>true</yes><no id="1">false</no>');
 })->with(['_value', '@value']);
 
+it('converts boolean attributes when the option is set', function (string $key) {
+    $xml = ArrayToXml::convert(
+        ['user' => [$key => ['active' => true, 'admin' => false, 'id' => 1], '_value' => 'Bob']],
+        ['rootElementName' => 'users', $key => ['complete' => false]],
+        options: ['convertBoolToString' => true]
+    );
+
+    expect($xml)->toContain('<users complete="false"><user active="true" admin="false" id="1">Bob</user></users>');
+})->with(['_attributes', '@attributes']);
+
+it('keeps boolean attributes as they are without the option', function () {
+    expect(ArrayToXml::convert(['user' => ['_attributes' => ['active' => true, 'admin' => false]]]))
+        ->toContain('<user active="1" admin=""/>');
+});
+
 it('can handle values set as cdata', function () {
     assertMatchesSnapshot(ArrayToXml::convert([
         'movie' => [
